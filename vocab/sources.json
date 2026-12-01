@@ -1,0 +1,23 @@
+{
+  "retrieved": "2026-12-01",
+  "files": [
+    {
+      "file": "dcat-ap-SHACL.ttl",
+      "source": "https://raw.githubusercontent.com/SEMICeu/DCAT-AP/729eddfc176d0afee5850ade6528f96f72579412/releases/3.0.1/shacl/dcat-ap-SHACL.ttl",
+      "licence": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "990d3e42721de6a4be8cc338a7171559f195e62dea89c0b56531356b78cc026f"
+    },
+    {
+      "file": "ranges.ttl",
+      "source": "https://raw.githubusercontent.com/SEMICeu/DCAT-AP/729eddfc176d0afee5850ade6528f96f72579412/releases/3.0.1/shacl/ranges.ttl",
+      "licence": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "a6eed0fae8d0f5ca977fe2098ca12081ac60b0efe1ddce802d5c08e49505ebcc"
+    },
+    {
+      "file": "file-type.rdf",
+      "source": "http://publications.europa.eu/resource/authority/file-type (Accept: application/rdf+xml)",
+      "licence": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "13957a162c6f85931ae47d58ce3da931e8871790fbeb986bad97e34e3781e7db"
+    }
+  ]
+}

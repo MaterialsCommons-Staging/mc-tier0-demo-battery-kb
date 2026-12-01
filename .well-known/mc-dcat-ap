@@ -1,0 +1,11 @@
+{
+  "services": [
+    {
+      "version": "3.0.1",
+      "profile": "tag:materialscommons.eu,2026:mc-dcat-ap/prototype-tier-0",
+      "endpoint": "https://materialscommons-staging.github.io/mc-tier0-demo-battery-kb/catalogue.jsonld",
+      "catalogueId": "https://materialscommons-staging.github.io/mc-tier0-demo-battery-kb/catalogue.jsonld#catalogue",
+      "serviceId": "https://materialscommons-staging.github.io/mc-tier0-demo-battery-kb/catalogue.jsonld#service"
+    }
+  ]
+}

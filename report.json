@@ -1,0 +1,127 @@
+{
+  "source": "https://zenodo.org/api/records?communities=battery-knowledge-base",
+  "records_total": 18,
+  "records_fetched": 18,
+  "datasets": 16,
+  "distributions": 306,
+  "excluded": [
+    {
+      "record": "https://zenodo.org/records/15804680",
+      "doi": "10.5281/zenodo.15804680",
+      "reason": "no licence in metadata.rights; dct:license is required per distribution"
+    },
+    {
+      "record": "https://zenodo.org/records/20323533",
+      "doi": "10.5281/zenodo.20323533",
+      "reason": "several licences in metadata.rights (http://publications.europa.eu/resource/authority/licence/CC_BY_4_0, http://publications.europa.eu/resource/authority/licence/ODC_BY) without a per-file assignment; dct:license is 1 per distribution"
+    }
+  ],
+  "nonconformance": [
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.7357347",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "HTML": 17
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.7625714",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "ZIP": 4
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.8249437",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "ZIP": 6
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.11126766",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "ZIP": 5
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.13318553",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "PARQUET": 32
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.15016597",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "ZIP": 18
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.15069341",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "PNG": 2,
+        "TXT": 2,
+        "JSON": 2
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.15553919",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "PNG": 2
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.19107066",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "ZIP": 2
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.19387650",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "CSV": 5
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.19911762",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "JSON": 3,
+        "JPEG": 5,
+        "PNG": 2,
+        "CSV": 54
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.20086298",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "PARQUET": 95
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.21631502",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "OCTET": 5,
+        "TXT": 7,
+        "XLSX": 10,
+        "CSV": 6
+      }
+    },
+    {
+      "dataset": "https://doi.org/10.5281/zenodo.24005755",
+      "rule": "Tier 0 10.2 distinct dct:format per dataset",
+      "repeated_formats": {
+        "JSON": 2
+      }
+    }
+  ]
+}
