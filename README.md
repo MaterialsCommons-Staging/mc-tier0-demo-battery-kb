@@ -9,7 +9,8 @@ GitHub Pages. It tests whether a publisher with only a GitHub account can meet
 | Resource | URL |
 |---|---|
 | Catalogue | https://materialscommons-staging.github.io/mc-tier0-demo-battery-kb/catalogue.jsonld |
-| Discovery document | https://materialscommons-staging.github.io/mc-tier0-demo-battery-kb/.well-known/mc-dcat-ap |
+| Discovery document | https://materialscommons-staging.github.io/.well-known/mc-dcat-ap.json |
+| Discovery, path-suffix form | https://materialscommons-staging.github.io/.well-known/mc-dcat-ap/mc-tier0-demo-battery-kb |
 | Build report | [report.json](report.json) |
 
 ## Contents
@@ -26,14 +27,21 @@ GitHub Pages. It tests whether a publisher with only a GitHub account can meet
 
 ```sh
 python generate.py
-uv run --no-project --with pyshacl python validate.py                    # published catalogue
-uv run --no-project --with pyshacl python validate.py catalogue.jsonld   # local file
+uv run --no-project --with pyshacl python validate.py                    # via published discovery
+uv run --no-project --with pyshacl python validate.py catalogue.jsonld   # local files
 ```
 
 `generate.py` uses the standard library only. It reads the Zenodo REST API with the
 `application/vnd.inveniordm.v1+json` serialization and writes `catalogue.jsonld`,
-`.well-known/mc-dcat-ap` and `report.json`. `validate.py` runs the pinned DCAT-AP shapes
-(`dcat-ap-SHACL.ttl` and `ranges.ttl`) and the Tier 0 graph rules.
+`report.json` and `discovery.json`. The discovery document is published from the
+organisation site repository
+[materialscommons-staging.github.io](https://github.com/MaterialsCommons-Staging/materialscommons-staging.github.io);
+copy `discovery.json` there after regenerating.
+
+`validate.py` reads the discovery document, selects the entry by profile and version, fetches
+the catalogue from the endpoint named there, and runs the pinned DCAT-AP shapes
+(`dcat-ap-SHACL.ttl` and `ranges.ttl`) and the Tier 0 graph rules. Checks marked
+"proposed" test rules that the current profile text does not contain.
 
 ## Findings
 
@@ -41,27 +49,34 @@ Snapshot of 2026-12-01: 18 records, 16 in the catalogue with 306 distributions, 
 
 ### GitHub Pages
 
-- **Discovery is not at the origin.** Tier 0 requires `<origin>/.well-known/mc-dcat-ap`. A
-  project site lives under `/<repo>/`, so the document here is at
-  `/mc-tier0-demo-battery-kb/.well-known/mc-dcat-ap` and
-  `https://materialscommons-staging.github.io/.well-known/mc-dcat-ap` returns 404. Only the
-  owner of the `<org>.github.io` repository or a custom domain can serve the origin path, and
-  that file is shared by every project of the organisation.
-- **Discovery media type.** Pages picks `Content-Type` from the file extension. The fixed
-  name `mc-dcat-ap` has none and is served as `application/octet-stream`. Tier 0 requires
-  `application/json`.
+- **Discovery needs the organisation site.** Tier 0 requires `<origin>/.well-known/mc-dcat-ap`,
+  and RFC 8615 Section 3 states that `/foo/.well-known/example` is not a well-known URI. A
+  project site lives under `/<repo>/`, so the document has to come from the
+  `<org>.github.io` repository, which every project of the organisation shares, or from a
+  custom domain.
+- **Discovery media type.** Pages picks `Content-Type` from the file extension. A file named
+  `mc-dcat-ap` is served as `application/octet-stream`; Tier 0 requires `application/json`.
+  The demo publishes `/.well-known/mc-dcat-ap.json`, which Pages serves as
+  `application/json; charset=utf-8`. That name differs from the current profile text.
+- **Path-suffix form.** `/.well-known/mc-dcat-ap/mc-tier0-demo-battery-kb`, following
+  RFC 8414 and RFC 9728, is served as `application/octet-stream`. With it in place,
+  `/.well-known/mc-dcat-ap` answers `301` to the directory, because a static path cannot be
+  a file and a directory at once.
 - **Catalogue media type.** `.jsonld` is served as `application/ld+json` without the
   `profile` parameter Tier 0 requires. Pages cannot add parameters or a `Link` header.
 - Fine on Pages: `200`, `HEAD`, `Access-Control-Allow-Origin: *`, `ETag`, `Last-Modified`,
-  `Cache-Control: max-age=600`, `304` on `If-None-Match`. `.nojekyll` is needed so that
-  `.well-known/` is published.
+  `Cache-Control: max-age=600`, `304` on `If-None-Match`. The organisation site needs
+  `.nojekyll` so that `.well-known/` is published.
 
 ### Zenodo
 
 - **One distribution per file breaks the distinct-format rule.** Tier 0 10.2 requires
   distinct `dct:format` values among the distributions of one dataset. 14 of 16 datasets
   repeat a format, for example 95 Parquet files in one record. A Zenodo record is a set of
-  files, so the rule only holds for single-file records.
+  files, so the rule only holds for single-file records. DCAT-AP 3.0.1 has no such rule.
+  Every distribution carries the file name as `dct:title`, so distributions that share a
+  format are still distinguishable. A single archive per record is not available: Zenodo's
+  `files-archive` endpoint answers `403`.
 - **Licence missing.** Record 15804680 has no licence in its metadata. It is excluded,
   because `dct:license` is required on every distribution.
 - **Two licences.** Record 20323533 lists CC BY 4.0 and ODC-BY 1.0 with no assignment to
@@ -72,8 +87,9 @@ Snapshot of 2026-12-01: 18 records, 16 in the catalogue with 306 distributions, 
 - **Served media types differ from the catalogue.** Zenodo serves CSV and HTML as
   `text/plain; charset=utf-8`, and ZIP, Parquet and JSON-LD as `application/octet-stream`.
   Tier 0 13.1 requires the download to return the advertised media type.
-- **No SHA-256.** Zenodo exposes MD5 only, and Tier 0 accepts SHA-256 only. Checksums are
-  omitted; computing them would mean downloading several GB per record.
+- **No SHA-256.** Zenodo exposes MD5 only, and Tier 0 accepts SHA-256 only. DCAT-AP accepts
+  any SPDX algorithm. Checksums are omitted; computing SHA-256 would mean downloading about
+  80 GB.
 - **No `ETag` on downloads.** `Last-Modified`, `Content-Length` matching `dcat:byteSize` and
   byte ranges (`206`) are present.
 - **Formats without a vocabulary entry.** Cycler files (`.mpt`, `.nda`, `.res`, `.ccs`) and
@@ -95,6 +111,12 @@ Snapshot of 2026-12-01: 18 records, 16 in the catalogue with 306 distributions, 
   a class the profile does not mention. The value carries both types.
 - **`endpointURL` class.** `ranges.ttl` requires the value of `dcat:endpointURL` to have class
   `rdfs:Resource`. Without RDFS inference the endpoint has to be typed explicitly.
+- **Checksum algorithm.** Tier 0 10.3 names
+  `https://spdx.org/rdf/terms#checksumAlgorithm_sha256`. The SPDX namespace is `http://`,
+  and the DCAT-AP shapes require the algorithm to be typed `spdx:ChecksumAlgorithm`, which
+  Tier 0 does not ask for.
+- **Profile examples.** Appendix A.1 of the profile fails `ranges.ttl` on `endpointURL`, and
+  A.2 also fails on `skos:prefLabel` and `dct:RightsStatement`.
 - **Dangling shapes.** The published 3.0.1 shapes reference 5 property shapes they never
   define, and pyshacl refuses to run. `validate.py` drops those references.
 - Controlled vocabularies are not covered by the DCAT-AP 3.0.1 shapes. `validate.py` checks
