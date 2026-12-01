@@ -1,8 +1,11 @@
 """Validate a Tier 0 catalogue against pinned DCAT-AP 3.0.1 shapes and Tier 0 rules.
 
-Usage: uv run --with pyshacl python validate.py [catalogue URL or path]
+Usage: uv run --with pyshacl python validate.py [catalogue path]
 
-Default target is the published catalogue on GitHub Pages.
+Without an argument the catalogue is located through the discovery document at
+https://materialscommons-staging.github.io/.well-known/mc-dcat-ap.json and
+retrieved from the endpoint named there. With a path, the local catalogue is
+checked against the local discovery.json.
 Exit code 0 when DCAT-AP SHACL conforms, 1 otherwise.
 """
 
@@ -17,8 +20,7 @@ from rdflib import RDF, Graph, Namespace, URIRef
 from rdflib.namespace import DCAT, DCTERMS, FOAF, SKOS
 
 HERE = Path(__file__).parent
-DEFAULT = "https://materialscommons-staging.github.io/mc-tier0-demo-battery-kb/catalogue.jsonld"
-DISCOVERY = HERE / ".well-known" / "mc-dcat-ap"
+DISCOVERY_URL = "https://materialscommons-staging.github.io/.well-known/mc-dcat-ap.json"
 TIER0 = URIRef("tag:materialscommons.eu,2026:mc-dcat-ap/prototype-tier-0")
 DCATAP = URIRef("https://semiceu.github.io/DCAT-AP/releases/3.0.1/")
 FILE_TYPE = "http://publications.europa.eu/resource/authority/file-type/"
@@ -28,15 +30,28 @@ XSD = Namespace("http://www.w3.org/2001/XMLSchema#")
 SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
-def load(target):
-    if target.startswith("https://"):
-        req = urllib.request.Request(target, headers={"Accept": "application/ld+json"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            text = resp.read().decode("utf-8")
-    else:
-        text = Path(target).read_text(encoding="utf-8")
-    json.loads(text)
-    return Graph().parse(data=text, format="json-ld")
+def fetch(url, accept):
+    req = urllib.request.Request(url, headers={"Accept": accept})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return resp.read().decode("utf-8")
+
+
+def select(discovery):
+    entries = [e for e in discovery["services"] if e.get("profile") == str(TIER0) and e.get("version") == "3.0.1"]
+    if not entries:
+        sys.exit("discovery document has no Tier 0 3.0.1 entry")
+    return entries[0]
+
+
+def self_identifies(doc, g, url):
+    """A Tier 0 file names itself: a DataService whose endpointURL IRI is the retrieval URL
+    and whose conformsTo includes the Tier 0 profile. A DSP catalogue fails this, because its
+    context is the DSP context and its endpointURL values expand as literals."""
+    contexts = doc.get("@context")
+    contexts = contexts if isinstance(contexts, list) else [contexts]
+    dsp = any(isinstance(c, str) and "w3id.org/dspace" in c for c in contexts)
+    services = [s for s in g.subjects(DCAT.endpointURL, URIRef(url)) if (s, RDF.type, DCAT.DataService) in g]
+    return not dsp and any((s, DCTERMS.conformsTo, TIER0) in g for s in services)
 
 
 def shacl(data):
@@ -52,12 +67,11 @@ def shacl(data):
     return conforms, text, len(dangling)
 
 
-def tier0(g, discovery):
+def tier0(g, entry):
     """Return a list of (rule, ok, detail) for the graph-level Tier 0 rules."""
     out = []
     file_types = Graph().parse(HERE / "vocab" / "file-type.rdf", format="xml")
     known = {str(o) for o in file_types.objects(None, SKOS.hasTopConcept)}
-    entry = discovery["services"][0]
 
     cats = list(g.subjects(RDF.type, DCAT.Catalog))
     cat = cats[0] if len(cats) == 1 else None
@@ -103,6 +117,10 @@ def tier0(g, discovery):
     out.append(("datasets have title, description, distribution", not bad_ds, ", ".join(bad_ds)))
     out.append(("distributions: EU format, IANA type, licence, accessURL == downloadURL", not bad_dist, ", ".join(bad_dist[:5])))
     out.append(("distributions of one dataset have distinct formats", not dup_fmt, f"{len(dup_fmt)} of {len(datasets)} datasets repeat a format"))
+    untitled = [str(d) for d in dup_fmt
+                if len({g.value(x, DCTERMS.title) for x in g.objects(URIRef(d), DCAT.distribution)})
+                < len(list(g.objects(URIRef(d), DCAT.distribution)))]
+    out.append(("distributions sharing a format have distinct titles (proposed)", not untitled, ", ".join(untitled)))
 
     svc = URIRef(entry["serviceId"])
     ep = g.value(svc, DCAT.endpointURL)
@@ -118,16 +136,24 @@ def tier0(g, discovery):
 
 
 def main():
-    target = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
-    g = load(target)
+    if len(sys.argv) > 1:
+        entry = select(json.loads((HERE / "discovery.json").read_text(encoding="utf-8")))
+        target = entry["endpoint"]
+        text = Path(sys.argv[1]).read_text(encoding="utf-8")
+    else:
+        entry = select(json.loads(fetch(DISCOVERY_URL, "application/json")))
+        target = entry["endpoint"]
+        text = fetch(target, "application/ld+json")
+    doc = json.loads(text)
+    g = Graph().parse(data=text, format="json-ld")
     print(f"{target}: {len(g)} triples")
     conforms, text, dangling = shacl(g)
     print(f"DCAT-AP 3.0.1 SHACL (dcat-ap-SHACL.ttl + ranges.ttl, {dangling} dangling sh:property references dropped):",
           "conforms" if conforms else "VIOLATIONS")
     if not conforms:
         print(text)
-    discovery = json.loads(DISCOVERY.read_text(encoding="utf-8"))
-    for rule, ok, detail in tier0(g, discovery):
+    checks = tier0(g, entry) + [("in-band: document identifies itself as Tier 0 (proposed)", self_identifies(doc, g, target), "")]
+    for rule, ok, detail in checks:
         print(f"  {'PASS' if ok else 'FAIL'}  {rule}" + (f"  [{detail}]" if detail and not ok else ""))
     sys.exit(0 if conforms else 1)
 

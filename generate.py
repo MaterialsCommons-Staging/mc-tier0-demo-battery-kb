@@ -2,7 +2,9 @@
 
 Usage: python generate.py
 
-Writes catalogue.jsonld, .well-known/mc-dcat-ap and report.json.
+Writes catalogue.jsonld, report.json and discovery.json. discovery.json is the
+discovery document; it is published from the organisation site repository at
+https://materialscommons-staging.github.io/.well-known/mc-dcat-ap.json
 Standard library only.
 """
 
@@ -315,7 +317,7 @@ def main():
         path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     dump(root / "catalogue.jsonld", catalogue)
-    dump(root / ".well-known" / "mc-dcat-ap", discovery)
+    dump(root / "discovery.json", discovery)
     dump(root / "report.json", report)
     print(f"{len(datasets)} datasets, {report['distributions']} distributions, "
           f"{len(excluded)} excluded, {len(notes)} nonconformance notes")
